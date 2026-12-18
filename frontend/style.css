@@ -1,14 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700&display=swap');
-
-:root {
-  --hud-bg: #020912;
-  --hud-panel: rgba(3, 24, 46, 0.78);
-  --hud-cyan: #00e5ff;
-  --hud-blue: #1e90ff;
-  --hud-glow: rgba(0, 229, 255, 0.45);
-  --hud-text: #a8f5ff;
-  --hud-white: #eefaff;
-}
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
 
 * {
   margin: 0;
@@ -18,86 +8,60 @@
 }
 
 body {
-  min-height: 100vh;
-  background-color: var(--hud-bg);
-  background-image:
-    radial-gradient(circle at 50% 34%, rgba(0, 170, 255, 0.22), transparent 58%),
-    linear-gradient(rgba(0, 229, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 229, 255, 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px, 24px 24px;
-  color: var(--hud-text);
-  padding: 16px;
+  background: #000;
+  color: #0ff;
+  padding: 20px;
   overflow-x: hidden;
 }
 
 header {
   text-align: center;
-  padding: 10px 12px;
-  border-top: 2px solid var(--hud-cyan);
-  border-bottom: 1px solid rgba(0, 229, 255, 0.4);
-  background: linear-gradient(90deg, transparent, rgba(0, 140, 255, 0.16), transparent);
 }
 
 header h1 {
-  font-size: 24px;
   letter-spacing: 6px;
-  color: var(--hud-white);
-  text-shadow: 0 0 12px var(--hud-cyan), 0 0 24px var(--hud-blue);
+  text-shadow: 0 0 12px #0ff;
 }
 
 header p {
-  margin-top: 4px;
   font-size: 10px;
-  letter-spacing: 3px;
-  color: var(--hud-cyan);
-  opacity: 0.85;
+  letter-spacing: 4px;
+  opacity: 0.6;
 }
 
 .core {
   position: relative;
-  width: 170px;
-  height: 170px;
-  margin: 20px auto 12px;
-}
-
-.core::before {
-  content: "";
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  border: 1px dashed rgba(0, 229, 255, 0.55);
-  animation: spin 12s linear infinite;
+  width: 160px;
+  height: 160px;
+  margin: 25px auto;
 }
 
 .ring {
   position: absolute;
-  border: 2px solid var(--hud-cyan);
+  border: 2px solid #0ff;
   border-radius: 50%;
-  box-shadow: 0 0 14px var(--hud-glow), inset 0 0 10px rgba(0, 140, 255, 0.35);
+  box-shadow: 0 0 15px #0ff;
 }
 
 .r1 {
   inset: 0;
   border-top-color: transparent;
-  border-left-color: var(--hud-blue);
   animation: spin 3s linear infinite;
 }
 
 .r2 {
-  inset: 22px;
+  inset: 20px;
   border-bottom-color: transparent;
-  border-right-color: var(--hud-blue);
   animation: spin 2s linear infinite reverse;
 }
 
 .center {
   position: absolute;
-  inset: 52px;
-  background: radial-gradient(circle, var(--hud-white) 0%, var(--hud-cyan) 48%, #0066cc 100%);
+  inset: 50px;
+  background: #0ff;
   border-radius: 50%;
-  border: 2px solid var(--hud-white);
-  box-shadow: 0 0 24px var(--hud-cyan), 0 0 42px var(--hud-blue);
-  animation: pulse 1.8s infinite;
+  box-shadow: 0 0 30px #0ff;
+  animation: pulse 1.5s infinite;
 }
 
 @keyframes spin {
@@ -108,8 +72,7 @@ header p {
 
 @keyframes pulse {
   50% {
-    opacity: 0.55;
-    transform: scale(0.96);
+    opacity: 0.4;
   }
 }
 
@@ -117,52 +80,40 @@ header p {
   text-align: center;
   font-size: 11px;
   letter-spacing: 3px;
-  color: var(--hud-cyan);
-  text-shadow: 0 0 8px var(--hud-glow);
-  margin-bottom: 14px;
 }
 
 .status {
-  border: 1px solid rgba(0, 229, 255, 0.45);
-  border-left: 4px solid var(--hud-cyan);
-  background: var(--hud-panel);
-  box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.12), 0 0 12px rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 255, 255, 0.3);
+  background: rgba(0, 255, 255, 0.05);
   padding: 12px;
-  margin: 14px 0;
+  margin: 20px 0;
 }
 
 .status h2 {
   font-size: 12px;
   letter-spacing: 2px;
-  color: var(--hud-cyan);
   margin-bottom: 8px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid rgba(0, 229, 255, 0.25);
 }
 
 .row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
   gap: 8px;
   font-size: 11px;
   margin: 6px 0;
 }
 
 .on {
-  color: #39ff88;
-  text-shadow: 0 0 8px rgba(57, 255, 136, 0.4);
+  color: #0f0;
 }
 
 .off {
-  color: #ff4d4d;
+  color: #f00;
 }
 
 .chat {
-  border: 1px solid rgba(0, 229, 255, 0.45);
-  background: rgba(2, 16, 32, 0.85);
-  box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.14);
-  height: 170px;
+  border: 1px solid rgba(0, 255, 255, 0.3);
+  height: 150px;
   overflow-y: auto;
   padding: 10px;
   font-size: 12px;
@@ -170,16 +121,13 @@ header p {
 
 .msg {
   margin: 6px 0;
-  padding: 7px 9px;
-  border-left: 3px solid var(--hud-cyan);
-  background: rgba(0, 180, 255, 0.1);
-  color: var(--hud-white);
-  line-height: 1.45;
+  padding: 6px;
+  border-left: 2px solid #0ff;
+  background: rgba(0, 255, 255, 0.08);
 }
 
 .msg.user {
-  border-left-color: var(--hud-blue);
-  background: rgba(30, 144, 255, 0.14);
+  border-left-color: #fff;
 }
 
 .input-area {
@@ -187,39 +135,24 @@ header p {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
-  padding: 10px;
-  border: 1px solid rgba(0, 229, 255, 0.35);
-  background: var(--hud-panel);
 }
 
 input {
   flex: 1 1 220px;
   min-width: 0;
-  background: #010b16;
-  border: 1px solid var(--hud-cyan);
-  color: var(--hud-white);
-  padding: 10px 12px;
-  font-size: 12px;
-}
-
-input:focus {
-  outline: none;
-  box-shadow: 0 0 10px var(--hud-glow);
+  background: #000;
+  border: 1px solid #0ff;
+  color: #0ff;
+  padding: 10px;
 }
 
 button {
-  background: linear-gradient(180deg, #4df3ff, #0099cc);
-  color: #01101d;
-  border: 1px solid var(--hud-cyan);
-  padding: 10px 14px;
-  font-weight: 700;
+  background: #0ff;
+  color: #000;
+  border: none;
+  padding: 10px 16px;
+  font-weight: bold;
   white-space: nowrap;
-  cursor: pointer;
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
-}
-
-button:active {
-  transform: scale(0.97);
 }
 
 @media (max-width: 600px) {
@@ -235,7 +168,7 @@ button:active {
   .input-area button {
     flex: 1 1 auto;
     padding: 10px 9px;
-    font-size: 11px;
+    font-size: 10px;
   }
 
   .row {
