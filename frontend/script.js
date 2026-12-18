@@ -5,10 +5,30 @@ if (!API_KEY) {
   if (API_KEY) localStorage.setItem('jarvis_key', API_KEY.trim());
 }
 
-const MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-latest"];
+const MODELS = ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"];
 
-// ===== 2. MEMORY SYSTEM =====
-let MEMORY = JSON.parse(localStorage.getItem('jarvis_memory') || '[]');
+// ===== 2. MEMORY =====
+let MEMORY = [];
+try {
+  const storedMemory = JSON.parse(localStorage.getItem('jarvis_memory') || '[]');
+  if (Array.isArray(storedMemory)) {
+    MEMORY = storedMemory.filter(
+      (m) =>
+        m &&
+        (m.role === 'user' || m.role === 'model') &&
+        typeof m.text === 'string' &&
+        !(m.role === 'model' && /^(?:Your strong password:|password:)/i.test(m.text))
+    );
+    if (MEMORY.length !== storedMemory.length) {
+      localStorage.setItem('jarvis_memory', JSON.stringify(MEMORY));
+    }
+  } else {
+    localStorage.removeItem('jarvis_memory');
+  }
+} catch (e) {
+  localStorage.removeItem('jarvis_memory');
+}
+
 function saveMemory() {
   localStorage.setItem('jarvis_memory', JSON.stringify(MEMORY));
 }
@@ -25,24 +45,40 @@ MEMORY.forEach((m) =>
 );
 
 // ===== 3. TOOLS (THE HANDS) =====
+async function fetchToolJson(url, options = {}, timeoutMs = 10000) {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const response = await fetch(url, {
+      ...options,
+      ...(controller ? { signal: controller.signal } : {})
+    });
+    return await response.json();
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
+}
+
 async function handleTools(text) {
   const t = text.toLowerCase();
 
-  // 1. Time
+  // Time
   if (/\btime\b/.test(t) || t.includes('సమయం') || t.includes('టైం')) {
     return 'The time is ' + new Date().toLocaleTimeString() + ', Boss.';
   }
 
-  // 2. Weather
+  // Weather
   if (t.includes('weather') || t.includes('వాతావరణం')) {
     return await new Promise((res) => {
+      if (!navigator.geolocation) {
+        res('Geolocation is not supported on this device, Boss.');
+        return;
+      }
       navigator.geolocation.getCurrentPosition(
         async (p) => {
           try {
-            const r = await fetch(
-              `https://api.open-meteo.com/v1/forecast?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&current_weather=true`
-            );
-            const d = await r.json();
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&current_weather=true`;
+            const d = await fetchToolJson(url);
             res(`It is ${d.current_weather.temperature} degrees Celsius now, Boss.`);
           } catch (e) {
             res('Weather service error, Boss.');
@@ -53,7 +89,7 @@ async function handleTools(text) {
     });
   }
 
-  // 3. Timer
+  // Timer
   const m = t.match(/(\d+)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)/i);
   if ((t.includes('timer') || t.includes('టైమర్')) && m) {
     const amount = parseInt(m[1], 10);
@@ -72,34 +108,228 @@ async function handleTools(text) {
     return `Timer set for ${amount} ${unit}.`;
   }
 
-  // 4. Translate
-  if (t.includes('translate')) {
-    const q = text.replace(/translate (this)?/i, '').trim() || 'hello';
+  // Crypto (Bitcoin)
+  if (/\b(?:crypto|bitcoin|btc)\b/i.test(t)) {
     try {
-      const r = await fetch(
-        'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=en|te'
-      );
-      const d = await r.json();
-      return 'In Telugu: ' + d.responseData.translatedText;
+      const d = await fetchToolJson('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,inr');
+      const usd = d?.bitcoin?.usd;
+      const inr = d?.bitcoin?.inr;
+      if (usd || inr) {
+        return `Bitcoin price: $${usd ?? 'N/A'} USD / ₹${inr ?? 'N/A'} INR, Boss.`;
+      }
+      return 'Could not fetch crypto price, Boss.';
     } catch (e) {
-      return 'Translate error, Boss.';
+      return 'Crypto price error, Boss.';
     }
   }
 
-  // 5. YouTube Play
-  if (t.includes('play') || t.includes('youtube')) {
-    const q = text.replace(/play youtube (search)?/i, '').trim();
-    if (q) {
-      window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q));
-      return 'Searching YouTube for ' + q + ', Boss.';
+  // News
+  if (/\bnews\b/i.test(t) || t.includes('వార్తలు')) {
+    try {
+      const d = await fetchToolJson('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=3');
+      const titles = (d?.hits || []).map((h, i) => `${i + 1}. ${h.title}`).filter(Boolean);
+      return titles.length ? 'Top headlines:\n' + titles.join('\n') : 'No news found, Boss.';
+    } catch (e) {
+      return 'News service error, Boss.';
+    }
+  }
+
+  // Open YouTube
+  if (/^\s*(?:please\s+)?(?:open\s+youtube|youtube\s+open|youtube)(?:\s+please)?[.!?]*\s*$/i.test(text)) {
+    window.open('https://youtube.com', '_blank', 'noopener, noreferrer');
+    return 'Opening YouTube, Boss.';
+  }
+
+  // Open Google
+  if (/^\s*(?:please\s+)?(?:open\s+google|google\s+open|google)(?:\s+please)?[.!?]*\s*$/i.test(text)) {
+    window.open('https://google.com', '_blank', 'noopener, noreferrer');
+    return 'Opening Google, Boss.';
+  }
+
+  // Open URL
+  const urlCommand = text.match(/^\s*(?:open|visit|go\s+to)\s+(https?:\/\/\S+)\s*$/i);
+  if (urlCommand) {
+    try {
+      const destination = new URL(urlCommand[1]);
+      if (destination.protocol !== 'https:' && destination.protocol !== 'http:') {
+        return 'Only http and https links can be opened.';
+      }
+      window.open(destination.href, '_blank', 'noopener, noreferrer');
+      return 'Opening ' + destination.hostname + ', Boss.';
+    } catch (e) {
+      return 'That link does not look valid.';
+    }
+  }
+
+  // Google Search
+  if (/^\s*(?:google\s+search|search\s+(?:on\s+)?google)(?:\s+for)?\s*$/i.test(text)) {
+    return 'Tell me what to search for on Google.';
+  }
+  const googleSearch = text.match(/^\s*(?:google\s+search|search\s+(?:on\s+)?google)(?:\s+for)?\s+(.+?)\s*$/i);
+  if (googleSearch) {
+    const query = googleSearch[1].trim();
+    if (!query) return 'Tell me what to search for on Google.';
+    window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank', 'noopener, noreferrer');
+    return 'Searching Google for ' + query + ', Boss.';
+  }
+
+  // Play / YouTube Search
+  const playMatch = text.match(/^\s*play\s+(.+?)\s*$/i);
+  const youtubeMatch = text.match(/^\s*youtube(?:\s+search)?(?:\s+for)?\s+(.+?)\s*$/i);
+  const searchYoutubeMatch = text.match(/^\s*search\s+(?:on\s+)?youtube(?:\s+for)?\s+(.+?)\s*$/i);
+  const videoQuery = (playMatch || youtubeMatch || searchYoutubeMatch)?.[1]?.trim();
+  if (videoQuery) {
+    window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(videoQuery), '_blank', 'noopener, noreferrer');
+    return 'Searching YouTube for ' + videoQuery + ', Boss.';
+  }
+
+  // Wikipedia Search
+  const searchMatch = text.match(/^\s*(?:search|look\s+up)\s+(?:for\s+)?(.+?)\s*$/i);
+  if (searchMatch) {
+    const query = searchMatch[1].trim();
+    if (!query) return 'Tell me what to search for.';
+    try {
+      const url =
+        'https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&srsearch=' +
+        encodeURIComponent(query) +
+        '&format=json&origin=*';
+      const data = await fetchToolJson(url);
+      const result = data?.query?.search?.[0];
+      if (!result) return 'I could not find that, Boss.';
+      const snippet = String(result.snippet || '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>');
+      return 'Wikipedia summary: ' + result.title + (snippet ? '. ' + snippet : '');
+    } catch (e) {
+      return 'Search error, Boss.';
     }
   }
 
   return null;
 }
 
-// ===== 4. GEMINI BRAIN (MEMORY INTEGRATED) =====
+// ===== 3.5. AGENT MODE ENGINE =====
+const AGENT_TOOLS = Object.freeze({
+  time: async () => handleTools('current time'),
+  weather: async () => handleTools('weather'),
+  news: async () => handleTools('news'),
+  crypto: async () => handleTools('bitcoin')
+});
+
+const AGENT_TOOL_NAMES = Object.freeze({
+  time: 'time',
+  weather: 'weather',
+  news: 'news',
+  crypto: 'crypto'
+});
+
+function isAgentModeRequest(text = '') {
+  const value = String(text || '');
+  if (/\b(?:agent(?:\s+mode)?|run\s+(?:the\s+)?agent|use\s+(?:the\s+)?agent)\b/i.test(value)) {
+    return true;
+  }
+  if (/\b(?:briefing|research|analy[sz]e|analysis)\b/i.test(value)) {
+    return true;
+  }
+  return /\bplan\b/i.test(value) && /\b(?:time|weather|news|crypto|bitcoin|btc)\b/i.test(value);
+}
+
+function fallbackAgentToolPlan(goal = '') {
+  const g = String(goal || '').toLowerCase();
+  const plan = [];
+  if (/\b(?:briefing|morning|time)\b/.test(g)) plan.push('time');
+  if (/\b(?:briefing|morning|weather|trip|goa)\b/.test(g)) plan.push('weather');
+  if (/\b(?:briefing|morning|news|research|analyze|analysis)\b/.test(g)) plan.push('news');
+  if (/\b(?:crypto|bitcoin|btc)\b/.test(g)) plan.push('crypto');
+  return plan.length ? [...new Set(plan)] : ['time', 'weather', 'news'];
+}
+
+function parseAgentToolPlan(responseText) {
+  const text = String(responseText || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '');
+  const start = text.indexOf('[');
+  const end = text.lastIndexOf(']');
+  if (start < 0 || end < start) throw new Error('Agent plan format incorrect.');
+  const parsed = JSON.parse(text.slice(start, end + 1));
+  const allowed = new Set(Object.keys(AGENT_TOOLS));
+  return [...new Set(parsed.filter((item) => typeof item === 'string').map((item) => item.trim().toLowerCase()).filter((item) => allowed.has(item)))];
+}
+
+async function callGeminiRaw(promptText) {
+  if (!API_KEY) throw new Error('Gemini API key is missing.');
+  let lastErr;
+  for (const m of MODELS) {
+    try {
+      const res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + API_KEY,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: promptText }] }]
+          })
+        }
+      );
+      const data = await res.json();
+      if (data.error) {
+        lastErr = new Error(data.error.message);
+        if (/high demand|temporar|quota|rate|unavailable|deprecated/i.test(data.error.message)) {
+          continue;
+        }
+        throw lastErr;
+      }
+      return data.candidates[0].content.parts[0].text;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error('Gemini request failed.');
+}
+
+async function runAgent(goal) {
+  add('J.A.R.V.I.S: Agent mode active.', 'ai');
+  add('J.A.R.V.I.S: Goal analyze chesthunna...', 'ai');
+  const planPrompt =
+    'Return ONLY a JSON array of tool names from ["time", "weather", "news", "crypto"] needed for this goal: ' +
+    JSON.stringify(String(goal));
+  let toolsToRun;
+  try {
+    toolsToRun = parseAgentToolPlan(await callGeminiRaw(planPrompt));
+    if (!toolsToRun.length) toolsToRun = fallbackAgentToolPlan(goal);
+  } catch (error) {
+    toolsToRun = fallbackAgentToolPlan(goal);
+  }
+
+  const results = {};
+  for (let i = 0; i < toolsToRun.length; i++) {
+    const tool = toolsToRun[i];
+    add('J.A.R.V.I.S: [' + (i + 1) + '/' + toolsToRun.length + '] ' + AGENT_TOOL_NAMES[tool] + ' tool run chesthunna...', 'ai');
+    try {
+      results[tool] = await AGENT_TOOLS[tool]();
+    } catch (e) {
+      results[tool] = 'Tool error';
+    }
+  }
+
+  add('J.A.R.V.I.S: Results combine chesthunna...', 'ai');
+  const summaryPrompt =
+    'Goal: ' +
+    JSON.stringify(String(goal)) +
+    '. Tool results: ' +
+    JSON.stringify(results) +
+    '. Give concise Telugu/English summary.';
+  return await callGemini(summaryPrompt);
+}
+
+// ===== 4. GEMINI BRAIN =====
 async function callGemini(p) {
+  if (!API_KEY) throw new Error('Gemini API key is missing.');
   const contents = MEMORY.slice(-12).map((m) => ({
     role: m.role,
     parts: [{ text: m.text }]
@@ -110,10 +340,10 @@ async function callGemini(p) {
   for (const m of MODELS) {
     try {
       const res = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + API_KEY,
+        'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + API_KEY,
         {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: contents })
         }
       );
@@ -130,21 +360,26 @@ async function callGemini(p) {
       lastErr = e;
     }
   }
-  throw lastErr;
+  throw lastErr || new Error('Gemini request failed.');
 }
 
 async function askGemini(p) {
   add('J.A.R.V.I.S: Thinking...', 'ai');
   try {
-    const toolReply = await handleTools(p);
-    const reply = toolReply !== null ? toolReply : await callGemini(p);
+    let reply;
+    if (isAgentModeRequest(p)) {
+      reply = await runAgent(p);
+    } else {
+      const toolReply = await handleTools(p);
+      reply = toolReply !== null ? toolReply : await callGemini(p);
+    }
     MEMORY.push({ role: 'user', text: p });
     MEMORY.push({ role: 'model', text: reply });
     saveMemory();
-    chat.lastChild.innerText = 'J.A.R.V.I.S: ' + reply;
+    add('J.A.R.V.I.S: ' + reply, 'ai');
     speak(reply);
   } catch (e) {
-    chat.lastChild.innerText = 'J.A.R.V.I.S: ERROR ' + e.message;
+    add('J.A.R.V.I.S: ERROR ' + e.message, 'ai');
   }
 }
 
@@ -167,15 +402,19 @@ if (camBtn && imgInput) {
 }
 
 async function askVision(base64, mime, q) {
+  if (!API_KEY) {
+    add('J.A.R.V.I.S: ERROR Gemini API key is missing.', 'ai');
+    return;
+  }
   add('J.A.R.V.I.S: Analyzing image...', 'ai');
   let lastErr;
   for (const m of MODELS) {
     try {
       const res = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + API_KEY,
+        'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + API_KEY,
         {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: q }, { inline_data: { mime_type: mime, data: base64 } }] }]
           })
@@ -190,14 +429,14 @@ async function askVision(base64, mime, q) {
         throw lastErr;
       }
       const reply = data.candidates[0].content.parts[0].text;
-      chat.lastChild.innerText = 'J.A.R.V.I.S: ' + reply;
+      add('J.A.R.V.I.S: ' + reply, 'ai');
       speak(reply);
       return;
     } catch (e) {
       lastErr = e;
     }
   }
-  chat.lastChild.innerText = 'J.A.R.V.I.S: ERROR ' + lastErr.message;
+  add('J.A.R.V.I.S: ERROR ' + (lastErr?.message || 'Vision error'), 'ai');
 }
 
 // ===== 6. VOICE & UTILS =====
@@ -227,6 +466,7 @@ loadVoices();
 speechSynthesis.onvoiceschanged = loadVoices;
 
 function speak(t) {
+  if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(t);
   u.rate = 1.05;
   u.pitch = 0.85;
