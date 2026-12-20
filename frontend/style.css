@@ -14,7 +14,12 @@ body {
   overflow-x: hidden;
 }
 
-header {
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   text-align: center;
 }
 
@@ -27,6 +32,44 @@ header p {
   font-size: 10px;
   letter-spacing: 4px;
   opacity: 0.6;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ready-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: #0f0;
+}
+
+.ready-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0f0;
+  display: inline-block;
+}
+
+.icon-button {
+  background: transparent;
+  color: #0ff;
+  border: 1px solid rgba(0, 255, 255, 0.4);
+  padding: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-button svg {
+  width: 18px;
+  height: 18px;
 }
 
 .core {
@@ -65,15 +108,11 @@ header p {
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
 
 @keyframes pulse {
-  50% {
-    opacity: 0.4;
-  }
+  50% { opacity: 0.4; }
 }
 
 .core-text {
@@ -103,13 +142,8 @@ header p {
   margin: 6px 0;
 }
 
-.on {
-  color: #0f0;
-}
-
-.off {
-  color: #f00;
-}
+.on { color: #0f0; }
+.off { color: #f00; }
 
 .chat {
   border: 1px solid rgba(0, 255, 255, 0.3);
@@ -137,7 +171,7 @@ header p {
   margin-top: 12px;
 }
 
-input {
+input[type="text"] {
   flex: 1 1 220px;
   min-width: 0;
   background: #000;
@@ -153,25 +187,28 @@ button {
   padding: 10px 16px;
   font-weight: bold;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+/* WAKE BUTTON STYLES */
+.wake-button.active svg {
+  stroke: #00ff00;
+  filter: drop-shadow(0 0 5px rgba(0, 255, 0, 0.5));
+}
+
+@keyframes pulse-wake {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+.wake-button.listening svg {
+  animation: pulse-wake 1.5s infinite;
 }
 
 @media (max-width: 600px) {
-  body {
-    padding: 12px;
-  }
-
-  .input-area input {
-    flex: 1 1 100%;
-    width: 100%;
-  }
-
-  .input-area button {
-    flex: 1 1 auto;
-    padding: 10px 9px;
-    font-size: 10px;
-  }
-
-  .row {
-    font-size: 10px;
-  }
+  body { padding: 12px; }
+  .input-area input[type="text"] { flex: 1 1 100%; width: 100%; }
+  .input-area button { flex: 1 1 auto; padding: 10px 9px; font-size: 10px; }
+  .row { font-size: 10px; }
 }
