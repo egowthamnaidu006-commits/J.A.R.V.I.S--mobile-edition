@@ -4,13 +4,33 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>J.A.R.V.I.S</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#00ffff">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/orbs@latest/dist/orbs.min.js"></script>
 </head>
 <body>
-  <header>
-    <h1>J.A.R.V.I.S</h1>
-    <p>PERSONAL AI ASSISTANT — MOBILE EDITION</p>
+  <header class="topbar">
+    <div>
+      <h1>J.A.R.V.I.S</h1>
+      <p>PERSONAL AI ASSISTANT — MOBILE EDITION</p>
+    </div>
+    <div class="topbar-actions">
+      <span class="ready-badge"><span class="ready-dot"></span> READY</span>
+      <button class="icon-button wake-button" id="wake-btn" type="button" aria-label="Toggle Wake Word" title="Listen for 'Hey Jarvis'" onclick="toggleWakeword()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+      </button>
+      <span id="wake-status" style="font-size: 0.7rem; color: #888; margin-right: 5px;">WAKE: OFF</span>
+      <button class="icon-button clear-button" id="clear-btn" type="button" aria-label="Clear current conversation" title="Clear current conversation">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0.8H6.8L6 7m4 3v6m4-6v6"/></svg>
+      </button>
+    </div>
   </header>
 
   <div class="core" id="orb">
@@ -18,7 +38,7 @@
     <div class="ring r2"></div>
     <div class="center"></div>
   </div>
-  <p class="core-text">SYSTEM READY</p>
+  <p class="core-text" id="core-text">SYSTEM READY</p>
 
   <div class="status">
     <h2>SYSTEM DIAGNOSTICS</h2>
@@ -35,7 +55,6 @@
     <button id="send" type="button">SEND</button>
     <button id="mic-btn" type="button" aria-label="Activate voice input">MIC</button>
     <button id="cam-btn" type="button" aria-label="Analyze image">CAM</button>
-    <button id="clear-btn" type="button">CLEAR MEMORY</button>
     <input id="img-input" type="file" accept="image/*" style="display:none">
   </div>
 
