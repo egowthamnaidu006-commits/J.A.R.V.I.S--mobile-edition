@@ -1,18 +1,19 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>J.A.R.V.I.S</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/orbs@latest/dist/orbs.min.js"></script>
 </head>
 <body>
   <header>
     <h1>J.A.R.V.I.S</h1>
-    <p>PERSONAL AI ASSISTANT</p>
+    <p>PERSONAL AI ASSISTANT — MOBILE EDITION</p>
   </header>
 
-  <div class="core">
+  <div class="core" id="orb">
     <div class="ring r1"></div>
     <div class="ring r2"></div>
     <div class="center"></div>
@@ -30,12 +31,12 @@
   <div class="chat" id="chat"></div>
 
   <div class="input-area">
-    <input id="msg" placeholder="Enter a command for J.A.R.V.I.S...">
-    <button id="send">SEND</button>
-    <button id="mic-btn" aria-label="Activate voice input">🎤</button>
-    <button id="clear-btn" aria-label="Clear memory">🧹</button>
-    <button id="cam-btn" aria-label="Analyze image">📷</button>
-    <input type="file" id="img-input" accept="image/*" style="display:none">
+    <input id="msg" type="text" placeholder="Enter a command for J.A.R.V.I.S...">
+    <button id="send" type="button">SEND</button>
+    <button id="mic-btn" type="button" aria-label="Activate voice input">MIC</button>
+    <button id="cam-btn" type="button" aria-label="Analyze image">CAM</button>
+    <button id="clear-btn" type="button">CLEAR MEMORY</button>
+    <input id="img-input" type="file" accept="image/*" style="display:none">
   </div>
 
   <script src="script.js"></script>
